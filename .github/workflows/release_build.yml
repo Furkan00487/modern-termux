@@ -119,11 +119,11 @@ jobs:
           echo "Verifying Release signature with apksigner"
           $APKSIGNER verify --verbose "$APK_DIR_PATH/${APK_BASENAME_PREFIX}_arm64-v8a.apk"
 
-          echo "Generating sha25sums file"
+          echo "Generating sha256sums.txt file"
           if ! (cd "$APK_DIR_PATH"; sha256sum \
             "${APK_BASENAME_PREFIX}_arm64-v8a.apk" \
-            > "${APK_BASENAME_PREFIX}_sha256sums"); then
-            exit_on_error "Generate sha25sums failed for '$APK_VERSION_TAG' release."
+            > "${APK_BASENAME_PREFIX}_sha256sums.txt"); then
+            exit_on_error "Generate sha256sums.txt failed for '$APK_VERSION_TAG' release."
           fi
 
       - name: Attach arm64-v8a APK file
@@ -139,5 +139,5 @@ jobs:
         with:
           name: ${{ env.APK_BASENAME_PREFIX }}_sha256sums
           path: |
-            ${{ env.APK_DIR_PATH }}/${{ env.APK_BASENAME_PREFIX }}_sha256sums
+            ${{ env.APK_DIR_PATH }}/${{ env.APK_BASENAME_PREFIX }}_sha256sums.txt
             ${{ env.APK_DIR_PATH }}/output-metadata.json

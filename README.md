@@ -201,7 +201,7 @@ Refreshes and displays the dynamic MOTD banner with live Battery, RAM, and Stora
 Modern Termux requires **Android 7.0 or later** and currently targets **`arm64-v8a`** architecture.
 
 1. Navigate to the [latest release](https://github.com/Furkan00487/modern-termux/releases/latest).
-2. Download `termux-app_<version>-apt-android-7-github-release_arm64-v8a.apk` and its corresponding `..._sha256sums` file.
+2. Download `termux-app_<version>-apt-android-7-github-release_arm64-v8a.apk` and its corresponding `..._sha256sums.txt` file.
 3. [Verify the download integrity](#verifying-a-download), then install the APK on your device.
 
 ### Compatibility with Other Termux Builds
@@ -220,7 +220,7 @@ To switch to Modern Termux:
 Check the SHA-256 checksum from the directory containing both files:
 
 ```bash
-sha256sum -c termux-app_<version>-apt-android-7-github-release_sha256sums
+sha256sum -c termux-app_<version>-apt-android-7-github-release_sha256sums.txt
 ```
 
 Verify the APK signature with `apksigner` (from the Android SDK build tools or the Termux `apksigner` package):

@@ -201,7 +201,7 @@ Android sistemine yayın (broadcast) göndererek mikrofon izni isteme iletişim 
 Modern Termux, **Android 7.0 veya daha yeni** bir sürüm ve **`arm64-v8a`** işlemci mimarisi gerektirir.
 
 1. [En Son Sürümler (Releases)](https://github.com/Furkan00487/modern-termux/releases/latest) sayfasını açın.
-2. `termux-app_<surum>-apt-android-7-github-release_arm64-v8a.apk` ve ilgili `..._sha256sums` dosyasını indirin.
+2. `termux-app_<surum>-apt-android-7-github-release_arm64-v8a.apk` ve ilgili `..._sha256sums.txt` dosyasını indirin.
 3. [İndirmeyi doğrulayın](#indirilen-dosyayı-doğrulama) ve APK dosyasını kurun.
 
 ### Diğer Termux Sürümleriyle Uyumluluk
@@ -220,7 +220,7 @@ Geçiş yapmak için:
 Dosyaların bulunduğu dizinde SHA-256 sağlama toplamını kontrol edin:
 
 ```bash
-sha256sum -c termux-app_<surum>-apt-android-7-github-release_sha256sums
+sha256sum -c termux-app_<surum>-apt-android-7-github-release_sha256sums.txt
 ```
 
 APK imzasını `apksigner` ile kontrol edin:
