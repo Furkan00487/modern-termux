@@ -33,6 +33,16 @@ class SettingsSearchIndexTest {
         assertFalse("donate should stay hidden when showDonate is false", "donate" in keys)
         assertFalse("notification permission should stay hidden when granted", "requestNotificationPermission" in keys)
         assertFalse("hardwareAcceleration must not appear in standard build", "hardwareAcceleration" in keys)
+
+        val entriesWithFlag = SettingsSearchIndex.buildVisibleEntries(
+            context,
+            termux,
+            x11.copy(hasHardwareAccelerationFeature = true),
+        )
+        assertFalse(
+            "hardwareAcceleration must not appear in standard build even when hasHardwareAccelerationFeature = true",
+            entriesWithFlag.any { it.key == "hardwareAcceleration" },
+        )
     }
 
     @Test

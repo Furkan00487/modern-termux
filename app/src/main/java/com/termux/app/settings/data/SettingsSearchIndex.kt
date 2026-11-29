@@ -218,21 +218,6 @@ object SettingsSearchIndex {
 
         // X11 Output
         val outCat = context.getString(X11R.string.lorie_pref_output)
-        if (x11.hasHardwareAccelerationFeature) {
-            add(
-                SettingsSearchEntry(
-                    key = "hardwareAcceleration",
-                    title = "GPU",
-                    summary = "Vulkan / Zink hardware acceleration",
-                    section = SettingsSection.X11,
-                    categoryTitle = outCat,
-                    targetRoute = SettingsRoute.X11Output,
-                    controlType = SearchControlType.SWITCH,
-                    currentBoolean = x11.hardwareAcceleration,
-                    keywords = "gpu vulkan zink mali acceleration donanım hızlandırma",
-                ),
-            )
-        }
         add(
             SettingsSearchEntry(
                 key = "displayResolutionMode",

@@ -75,12 +75,13 @@ import com.termux.app.settings.components.ExpressiveNavRow
 import com.termux.app.settings.components.SettingsDetailTopBar
 import com.termux.app.settings.components.SettingsGroupHeader
 import com.termux.app.settings.components.SettingsSegmentedGroup
-import com.termux.app.settings.data.TermuxAboutInfo
 import com.termux.app.settings.data.TermuxSettingsUiState
 import com.termux.app.settings.navigation.SettingsRoute
 import com.termux.app.settings.theme.ModernTermuxTheme
 import com.termux.app.settings.theme.MonospaceValueTextStyle
+import com.termux.shared.termux.TermuxAboutInfo
 import com.termux.shared.termux.TermuxConstants
+import com.termux.shared.termux.TermuxUtils
 
 private data class AboutLinkItem(
     val title: String,
@@ -89,15 +90,6 @@ private data class AboutLinkItem(
     val icon: ImageVector,
     val testTag: String? = null,
 )
-
-private fun siblingModernTermuxRepos(): List<Pair<String, String>> = listOf(
-    TermuxConstants.MODERN_TERMUX_STANDARD_APP_NAME to TermuxConstants.MODERN_TERMUX_STANDARD_GITHUB_REPO_URL,
-    TermuxConstants.MODERN_TERMUX_ADVANCED_APP_NAME to TermuxConstants.MODERN_TERMUX_ADVANCED_GITHUB_REPO_URL,
-    TermuxConstants.MODERN_TERMUX_TV_APP_NAME to TermuxConstants.MODERN_TERMUX_TV_GITHUB_REPO_URL,
-    TermuxConstants.MODERN_TERMUX_MOTD_APP_NAME to TermuxConstants.MODERN_TERMUX_MOTD_GITHUB_REPO_URL,
-).filterNot { (_, url) ->
-    url == TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,39 +117,6 @@ fun TermuxAboutScreen(
     val fallbackSummary = "${BuildConfig.APPLICATION_ID} · v$versionName"
     val fallbackReport = "${TermuxConstants.MODERN_TERMUX_VARIANT_NAME} v$versionName ($versionCode)"
     val reportText = aboutInfo?.markdownReport ?: fallbackReport
-
-    val projectLinks = remember {
-        buildList {
-            add(
-                AboutLinkItem(
-                    title = TermuxConstants.MODERN_TERMUX_VARIANT_NAME,
-                    summary = "",
-                    url = TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL,
-                    icon = Icons.Rounded.Code,
-                    testTag = "about_active_repo",
-                ),
-            )
-            add(
-                AboutLinkItem(
-                    title = "",
-                    summary = "",
-                    url = TermuxConstants.MODERN_TERMUX_GITHUB_ISSUES_REPO_URL,
-                    icon = Icons.Rounded.BugReport,
-                    testTag = "about_report_issue",
-                ),
-            )
-            siblingModernTermuxRepos().forEach { (appName, url) ->
-                add(
-                    AboutLinkItem(
-                        title = appName,
-                        summary = "",
-                        url = url,
-                        icon = Icons.Rounded.Public,
-                    ),
-                )
-            }
-        }
-    }
 
     Scaffold(
         modifier = modifier
@@ -256,32 +215,56 @@ fun TermuxAboutScreen(
             }
 
             item(key = "modern_termux_project") {
+                val activeRepoShortPath = TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL.removePrefix("https://")
                 val issueTitle = stringResource(
                     R.string.settings_about_report_issue,
                     TermuxConstants.MODERN_TERMUX_VARIANT_NAME,
                 )
+                val issueShortPath = TermuxConstants.MODERN_TERMUX_GITHUB_ISSUES_REPO_URL.removePrefix("https://")
+                val siblingRepos = remember { TermuxUtils.getSiblingModernTermuxRepos() }
+                val projectLinks = buildList {
+                    add(
+                        AboutLinkItem(
+                            title = TermuxConstants.MODERN_TERMUX_VARIANT_NAME,
+                            summary = stringResource(R.string.settings_about_active_repo_summary, activeRepoShortPath),
+                            url = TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL,
+                            icon = Icons.Rounded.Code,
+                            testTag = "about_active_repo",
+                        ),
+                    )
+                    add(
+                        AboutLinkItem(
+                            title = issueTitle,
+                            summary = stringResource(R.string.settings_about_report_issue_summary, issueShortPath),
+                            url = TermuxConstants.MODERN_TERMUX_GITHUB_ISSUES_REPO_URL,
+                            icon = Icons.Rounded.BugReport,
+                            testTag = "about_report_issue",
+                        ),
+                    )
+                    siblingRepos.forEach { repo ->
+                        val siblingShortPath = repo.url.removePrefix("https://")
+                        add(
+                            AboutLinkItem(
+                                title = repo.name,
+                                summary = stringResource(R.string.settings_about_sibling_repo_summary, siblingShortPath),
+                                url = repo.url,
+                                icon = Icons.Rounded.Public,
+                            ),
+                        )
+                    }
+                }
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     SettingsGroupHeader(stringResource(R.string.settings_about_group_project))
                     SettingsSegmentedGroup {
                         projectLinks.forEachIndexed { idx, item ->
-                            val shortPath = item.url.removePrefix("https://")
-                            val resolvedTitle = when (idx) {
-                                1 -> issueTitle
-                                else -> item.title
-                            }
-                            val resolvedSummary = when (idx) {
-                                0 -> stringResource(R.string.settings_about_active_repo_summary, shortPath)
-                                1 -> stringResource(R.string.settings_about_report_issue_summary, shortPath)
-                                else -> stringResource(R.string.settings_about_sibling_repo_summary, shortPath)
-                            }
                             ExpressiveActionRow(
-                                title = resolvedTitle,
-                                summary = resolvedSummary,
+                                title = item.title,
+                                summary = item.summary,
                                 icon = item.icon,
                                 index = idx,
                                 count = projectLinks.size,
-                                onClick = { onOpenUrl(resolvedTitle, item.url) },
+                                onClick = { onOpenUrl(item.title, item.url) },
                                 modifier = item.testTag?.let { Modifier.testTag(it) } ?: Modifier,
                             )
                         }
@@ -306,6 +289,15 @@ fun TermuxAboutScreen(
                             url = TermuxConstants.TERMUX_DOCS_URL,
                             icon = Icons.Rounded.MenuBook,
                             testTag = "about_docs_link",
+                        ),
+                    )
+                    add(
+                        AboutLinkItem(
+                            title = stringResource(R.string.settings_about_legacy_wiki_title),
+                            summary = stringResource(R.string.settings_about_legacy_wiki_summary),
+                            url = TermuxConstants.TERMUX_LEGACY_WIKI_URL,
+                            icon = Icons.Rounded.MenuBook,
+                            testTag = "about_legacy_wiki_link",
                         ),
                     )
                     add(

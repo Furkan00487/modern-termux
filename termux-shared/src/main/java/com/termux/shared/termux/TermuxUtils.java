@@ -7,12 +7,14 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.termux.shared.R;
 import com.termux.shared.android.AndroidUtils;
+import com.termux.shared.android.SELinuxUtils;
 import com.termux.shared.data.DataUtils;
 import com.termux.shared.file.FileUtils;
 import com.termux.shared.reflection.ReflectionUtils;
@@ -31,10 +33,55 @@ import org.apache.commons.io.IOUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 public class TermuxUtils {
+
+    /**
+     * Immutable representation of a public Modern Termux repository entry.
+     */
+    public static final class ModernTermuxRepo {
+        @NonNull
+        public final String name;
+        @NonNull
+        public final String url;
+
+        public ModernTermuxRepo(@NonNull String name, @NonNull String url) {
+            this.name = Objects.requireNonNull(name, "name");
+            this.url = Objects.requireNonNull(url, "url");
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof ModernTermuxRepo)) return false;
+            ModernTermuxRepo that = (ModernTermuxRepo) o;
+            return name.equals(that.name) && url.equals(that.url);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(name, url);
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return "ModernTermuxRepo{name='" + name + "', url='" + url + "'}";
+        }
+    }
+
+    private static final List<ModernTermuxRepo> PUBLIC_MODERN_TERMUX_REPOS = Collections.unmodifiableList(Arrays.asList(
+        new ModernTermuxRepo(TermuxConstants.MODERN_TERMUX_STANDARD_APP_NAME, TermuxConstants.MODERN_TERMUX_STANDARD_GITHUB_REPO_URL),
+        new ModernTermuxRepo(TermuxConstants.MODERN_TERMUX_ADVANCED_APP_NAME, TermuxConstants.MODERN_TERMUX_ADVANCED_GITHUB_REPO_URL),
+        new ModernTermuxRepo(TermuxConstants.MODERN_TERMUX_TV_APP_NAME, TermuxConstants.MODERN_TERMUX_TV_GITHUB_REPO_URL),
+        new ModernTermuxRepo(TermuxConstants.MODERN_TERMUX_MOTD_APP_NAME, TermuxConstants.MODERN_TERMUX_MOTD_GITHUB_REPO_URL)
+    ));
 
     /** The modes used by {@link #getAppInfoMarkdownString(Context, AppInfoMode, String)}. */
     public enum AppInfoMode {
@@ -503,34 +550,43 @@ public class TermuxUtils {
         markdownString.append("\n").append(MarkdownUtils.getLinkMarkdownString(label, url)).append("  ");
     }
 
-    private static String[][] getPublicModernTermuxRepos() {
-        String[][] allPublicRepos = new String[][] {
-            { TermuxConstants.MODERN_TERMUX_STANDARD_APP_NAME, TermuxConstants.MODERN_TERMUX_STANDARD_GITHUB_REPO_URL },
-            { TermuxConstants.MODERN_TERMUX_ADVANCED_APP_NAME, TermuxConstants.MODERN_TERMUX_ADVANCED_GITHUB_REPO_URL },
-            { TermuxConstants.MODERN_TERMUX_TV_APP_NAME, TermuxConstants.MODERN_TERMUX_TV_GITHUB_REPO_URL },
-            { TermuxConstants.MODERN_TERMUX_MOTD_APP_NAME, TermuxConstants.MODERN_TERMUX_MOTD_GITHUB_REPO_URL }
-        };
+    /**
+     * Get the public sibling Modern Termux repositories excluding the currently active variant.
+     */
+    @NonNull
+    public static List<ModernTermuxRepo> getSiblingModernTermuxRepos() {
+        return getSiblingModernTermuxRepos(TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL);
+    }
 
-        String[][] orderedRepos = new String[allPublicRepos.length][2];
-        orderedRepos[0][0] = TermuxConstants.MODERN_TERMUX_VARIANT_NAME;
-        orderedRepos[0][1] = TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL;
-
-        int index = 1;
-        for (String[] repo : allPublicRepos) {
-            if (!TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL.equals(repo[1]) && index < orderedRepos.length) {
-                orderedRepos[index++] = repo;
+    @NonNull
+    static List<ModernTermuxRepo> getSiblingModernTermuxRepos(@NonNull final String activeRepoUrl) {
+        Objects.requireNonNull(activeRepoUrl, "activeRepoUrl");
+        List<ModernTermuxRepo> siblings = new ArrayList<>(PUBLIC_MODERN_TERMUX_REPOS.size());
+        for (ModernTermuxRepo repo : PUBLIC_MODERN_TERMUX_REPOS) {
+            if (!repo.url.equals(activeRepoUrl)) {
+                siblings.add(repo);
             }
         }
-        return orderedRepos;
+        return Collections.unmodifiableList(siblings);
+    }
+
+    @NonNull
+    private static List<ModernTermuxRepo> getPublicModernTermuxRepos() {
+        List<ModernTermuxRepo> siblings = getSiblingModernTermuxRepos();
+        List<ModernTermuxRepo> orderedRepos = new ArrayList<>(siblings.size() + 1);
+        orderedRepos.add(new ModernTermuxRepo(
+            TermuxConstants.MODERN_TERMUX_VARIANT_NAME,
+            TermuxConstants.MODERN_TERMUX_GITHUB_REPO_URL
+        ));
+        orderedRepos.addAll(siblings);
+        return Collections.unmodifiableList(orderedRepos);
     }
 
     private static void appendModernTermuxRepoLinks(@NonNull final StringBuilder markdownString) {
-        for (String[] repo : getPublicModernTermuxRepos()) {
-            String name = repo[0];
-            String url = repo[1];
-            appendMarkdownLink(markdownString, name, url);
-            appendMarkdownLink(markdownString, name + " Issues", url + "/issues");
-            appendMarkdownLink(markdownString, name + " Releases", url + "/releases");
+        for (ModernTermuxRepo repo : getPublicModernTermuxRepos()) {
+            appendMarkdownLink(markdownString, repo.name, repo.url);
+            appendMarkdownLink(markdownString, repo.name + " Issues", repo.url + "/issues");
+            appendMarkdownLink(markdownString, repo.name + " Releases", repo.url + "/releases");
         }
     }
 
@@ -554,8 +610,8 @@ public class TermuxUtils {
         markdownString.append("\n\n").append(reportIssueMessage).append("\n");
 
         markdownString.append("\n\n### GitHub Issues for Modern Termux\n");
-        for (String[] repo : getPublicModernTermuxRepos()) {
-            appendMarkdownLink(markdownString, repo[0], repo[1] + "/issues");
+        for (ModernTermuxRepo repo : getPublicModernTermuxRepos()) {
+            appendMarkdownLink(markdownString, repo.name, repo.url + "/issues");
         }
 
         markdownString.append("\n\n### Email (Upstream Termux)\n");
@@ -624,6 +680,7 @@ public class TermuxUtils {
 
         markdownString.append("\n\n### Docs & Wiki (Upstream Termux)\n");
         appendMarkdownLink(markdownString, TermuxConstants.TERMUX_DOCS + " (termux.dev/docs)", TermuxConstants.TERMUX_DOCS_URL);
+        appendMarkdownLink(markdownString, TermuxConstants.TERMUX_WIKI + " (Deprecated - wiki.termux.com)", TermuxConstants.TERMUX_LEGACY_WIKI_URL);
         appendMarkdownLink(markdownString, TermuxConstants.TERMUX_PACKAGES_GITHUB_REPO_NAME + " (GitHub Wiki)", TermuxConstants.TERMUX_PACKAGES_GITHUB_WIKI_REPO_URL);
 
         markdownString.append("\n##\n");
@@ -782,6 +839,252 @@ public class TermuxUtils {
      */
     public static String getTermuxAppPID(final Context context) {
         return PackageUtils.getPackagePID(context, TermuxConstants.TERMUX_PACKAGE_NAME);
+    }
+
+    /**
+     * Load immutable About screen metadata and full Markdown system report for the active Modern Termux app.
+     */
+    @NonNull
+    public static TermuxAboutInfo loadAboutInfo(
+        @NonNull final Context context,
+        @NonNull final String fallbackVersionName,
+        @NonNull final String fallbackVersionCode,
+        final boolean fallbackDebuggable,
+        @NonNull final String defaultDeviceModel
+    ) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(fallbackVersionName, "fallbackVersionName");
+        Objects.requireNonNull(fallbackVersionCode, "fallbackVersionCode");
+        Objects.requireNonNull(defaultDeviceModel, "defaultDeviceModel");
+
+        String sha256 = null;
+        try {
+            sha256 = PackageUtils.getSigningCertificateSHA256DigestForPackage(context);
+        } catch (Throwable ignored) {
+        }
+        sha256 = nonBlankOrFallback(sha256, "unknown");
+
+        String versionName = null;
+        try {
+            versionName = PackageUtils.getVersionNameForPackage(context);
+        } catch (Throwable ignored) {
+        }
+        versionName = nonBlankOrFallback(versionName, fallbackVersionName);
+
+        String versionCode = null;
+        try {
+            Integer code = PackageUtils.getVersionCodeForPackage(context);
+            if (code != null) {
+                versionCode = String.valueOf(code);
+            }
+        } catch (Throwable ignored) {
+        }
+        versionCode = nonBlankOrFallback(versionCode, fallbackVersionCode);
+
+        String packageName = null;
+        try {
+            packageName = PackageUtils.getPackageNameForPackage(context);
+        } catch (Throwable ignored) {
+        }
+        if (isBlank(packageName)) {
+            try {
+                packageName = context.getPackageName();
+            } catch (Throwable ignored) {
+            }
+        }
+        packageName = nonBlankOrFallback(packageName, "");
+
+        String uid = null;
+        try {
+            uid = String.valueOf(PackageUtils.getUidForPackage(context));
+        } catch (Throwable ignored) {
+        }
+        if (uid == null) {
+            uid = String.valueOf(android.os.Process.myUid());
+        }
+
+        String targetSdk = null;
+        try {
+            targetSdk = String.valueOf(PackageUtils.getTargetSDKForPackage(context));
+        } catch (Throwable ignored) {
+        }
+        if (targetSdk == null) {
+            try {
+                ApplicationInfo appInfo = context.getApplicationInfo();
+                targetSdk = appInfo != null ? String.valueOf(appInfo.targetSdkVersion) : "";
+            } catch (Throwable ignored) {
+                targetSdk = "";
+            }
+        }
+
+        boolean debuggable = fallbackDebuggable;
+        try {
+            debuggable = PackageUtils.isAppForPackageADebuggableBuild(context);
+        } catch (Throwable ignored) {
+        }
+
+        String apkRelease = null;
+        try {
+            apkRelease = getAPKRelease(sha256);
+        } catch (Throwable ignored) {
+        }
+        apkRelease = nonBlankOrFallback(apkRelease, "unknown");
+
+        String seContext = null;
+        try {
+            seContext = SELinuxUtils.getContext();
+        } catch (Throwable ignored) {
+        }
+        seContext = nonBlankOrFallback(seContext, "unknown");
+
+        List<String> abis = new ArrayList<>();
+        if (Build.SUPPORTED_ABIS != null) {
+            for (String abi : Build.SUPPORTED_ABIS) {
+                if (abi != null) {
+                    abis.add(abi);
+                }
+            }
+        }
+        String deviceModel = formatDeviceModel(Build.MANUFACTURER, Build.MODEL, Build.DEVICE, defaultDeviceModel);
+
+        String rawRelease = Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE.trim() : "";
+        String androidRelease = !rawRelease.isEmpty() ? rawRelease : String.valueOf(Build.VERSION.SDK_INT);
+        String androidVersion = "Android " + androidRelease + " (API " + Build.VERSION.SDK_INT + ")";
+
+        String securityPatch = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            String rawPatch = Build.VERSION.SECURITY_PATCH != null ? Build.VERSION.SECURITY_PATCH.trim() : "";
+            if (!rawPatch.isEmpty()) {
+                securityPatch = rawPatch;
+            }
+        }
+
+        String filesDirWarning = null;
+        try {
+            Error error = TermuxFileUtils.isTermuxFilesDirectoryAccessible(context, false, false);
+            if (error != null) {
+                String message = error.getMessage();
+                if (!isBlank(message)) {
+                    filesDirWarning = message;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        String markdownReport;
+        try {
+            String appInfoMarkdown = getAppInfoMarkdownString(context, AppInfoMode.TERMUX_AND_PLUGIN_PACKAGES);
+            String deviceInfoMarkdown = AndroidUtils.getDeviceInfoMarkdownString(context, true);
+            String importantLinksMarkdown = getImportantLinksMarkdownString(context);
+            markdownReport = buildAboutMarkdownReport(
+                appInfoMarkdown,
+                deviceInfoMarkdown,
+                importantLinksMarkdown,
+                versionName,
+                versionCode
+            );
+        } catch (Throwable ignored) {
+            markdownReport = TermuxConstants.MODERN_TERMUX_VARIANT_NAME + " v" + versionName + " (" + versionCode + ")";
+        }
+
+        String packageVariant = TermuxBootstrap.TERMUX_APP_PACKAGE_VARIANT != null
+            ? nonBlankOrFallback(TermuxBootstrap.TERMUX_APP_PACKAGE_VARIANT.getName(), "unknown")
+            : "unknown";
+        String packageManager = TermuxBootstrap.TERMUX_APP_PACKAGE_MANAGER != null
+            ? nonBlankOrFallback(TermuxBootstrap.TERMUX_APP_PACKAGE_MANAGER.getName(), "unknown")
+            : "unknown";
+
+        String abiList = abis.isEmpty() ? "unknown" : joinStrings(", ", abis);
+        String primaryAbi = abis.isEmpty() ? "unknown" : abis.get(0);
+
+        return new TermuxAboutInfo(
+            TermuxConstants.MODERN_TERMUX_VARIANT_NAME,
+            versionName,
+            versionCode,
+            packageName,
+            packageVariant,
+            packageManager,
+            uid,
+            targetSdk,
+            debuggable,
+            apkRelease,
+            sha256,
+            seContext,
+            deviceModel,
+            androidVersion,
+            securityPatch,
+            abiList,
+            primaryAbi,
+            filesDirWarning,
+            markdownReport
+        );
+    }
+
+    @NonNull
+    static String formatDeviceModel(
+        @Nullable final String manufacturer,
+        @Nullable final String model,
+        @Nullable final String device,
+        @NonNull final String defaultDeviceModel
+    ) {
+        String trimmedManufacturer = manufacturer != null ? manufacturer.trim() : "";
+        String trimmedModel = model != null ? model.trim() : "";
+        String trimmedDevice = device != null ? device.trim() : "";
+        if (!trimmedManufacturer.isEmpty()
+            && trimmedModel.length() >= trimmedManufacturer.length()
+            && trimmedModel.regionMatches(true, 0, trimmedManufacturer, 0, trimmedManufacturer.length())) {
+            return trimmedModel;
+        }
+        if (!trimmedManufacturer.isEmpty() && !trimmedModel.isEmpty()) {
+            return trimmedManufacturer + " " + trimmedModel;
+        }
+        if (!trimmedModel.isEmpty()) {
+            return trimmedModel;
+        }
+        return !trimmedDevice.isEmpty() ? trimmedDevice : defaultDeviceModel;
+    }
+
+    @NonNull
+    static String buildAboutMarkdownReport(
+        @Nullable final String appInfoMarkdown,
+        @Nullable final String deviceInfoMarkdown,
+        @Nullable final String importantLinksMarkdown,
+        @NonNull final String versionName,
+        @NonNull final String versionCode
+    ) {
+        if (appInfoMarkdown == null && deviceInfoMarkdown == null && importantLinksMarkdown == null) {
+            return TermuxConstants.MODERN_TERMUX_VARIANT_NAME + " v" + versionName + " (" + versionCode + ")";
+        }
+        return String.valueOf(appInfoMarkdown)
+            + "\n\n" + deviceInfoMarkdown
+            + "\n\n" + importantLinksMarkdown;
+    }
+
+    @NonNull
+    static String joinStrings(@NonNull final String delimiter, @NonNull final List<String> items) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                sb.append(delimiter);
+            }
+            sb.append(items.get(i));
+        }
+        return sb.toString();
+    }
+
+    private static boolean isBlank(@Nullable final String value) {
+        if (value == null || value.isEmpty()) return true;
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isWhitespace(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @NonNull
+    private static String nonBlankOrFallback(@Nullable final String value, @NonNull final String fallback) {
+        return isBlank(value) ? fallback : value;
     }
 
 }

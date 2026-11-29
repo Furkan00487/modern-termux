@@ -310,6 +310,8 @@
     <string name="settings_about_group_upstream">Orijinal Termux (Upstream) ve belgeler</string>
     <string name="settings_about_docs_title">Termux Docs (Upstream)</string>
     <string name="settings_about_docs_summary">Resmi upstream belgeleri (termux.dev/docs)</string>
+    <string name="settings_about_legacy_wiki_title">Termux Wiki (Kullanımdan Kaldırıldı)</string>
+    <string name="settings_about_legacy_wiki_summary">Eski wiki.termux.com sayfaları (upstream tarafından kullanımdan kaldırıldı; Termux Docs önerilir)</string>
     <string name="settings_about_packages_wiki_title">Termux Packages Wiki (Upstream)</string>
     <string name="settings_about_packages_wiki_summary">Paket yönetimi ve derleme rehberleri (GitHub Wiki)</string>
     <string name="settings_about_upstream_title">Termux Uygulaması (Upstream)</string>

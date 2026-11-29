@@ -36,7 +36,6 @@ android {
         implementation "androidx.annotation:annotation:1.11.0"
         implementation "androidx.core:core-ktx:1.19.1"
         implementation "androidx.drawerlayout:drawerlayout:1.2.0"
-        implementation "androidx.preference:preference:1.2.1"
         implementation "androidx.viewpager:viewpager:1.1.0"
         implementation "com.google.android.material:material:1.14.0"
 
@@ -65,10 +64,6 @@ android {
         testImplementation "androidx.compose.ui:ui-test-junit4"
 
         implementation "com.google.guava:guava:33.8.0-android"
-        implementation "io.noties.markwon:core:$markwonVersion"
-        implementation "io.noties.markwon:ext-strikethrough:$markwonVersion"
-        implementation "io.noties.markwon:linkify:$markwonVersion"
-        implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
 
         implementation project(":terminal-view")
@@ -79,8 +74,8 @@ android {
     defaultConfig {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 145
-        versionName "0.125.4"
+        versionCode 146
+        versionName "0.125.5"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)

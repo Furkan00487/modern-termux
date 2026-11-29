@@ -585,6 +585,12 @@ public final class TermuxConstants {
     /** Termux Wiki url (deprecated wiki.termux.com/wiki.termux.dev replaced by Termux Docs) */
     public static final String TERMUX_WIKI_URL = TERMUX_DOCS_URL; // Default: "https://termux.dev/docs"
 
+    /** Legacy Termux Wiki url (deprecated upstream, kept for older guides still hosted on wiki.termux.com) */
+    public static final String TERMUX_LEGACY_WIKI_URL = "https://wiki.termux.com/wiki/Main_Page";
+
+    /** Legacy Termux Wiki Extra Keys Row guide url (deprecated upstream) */
+    public static final String TERMUX_LEGACY_WIKI_TOUCH_KEYBOARD_URL = "https://wiki.termux.com/wiki/Touch_Keyboard#Extra_Keys_Row";
+
     /** Termux GitHub wiki repo url */
     public static final String TERMUX_GITHUB_WIKI_REPO_URL = TERMUX_GITHUB_REPO_URL + "/wiki"; // Default: "https://github.com/termux/termux-app/wiki"
 

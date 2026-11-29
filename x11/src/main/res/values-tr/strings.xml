@@ -14,7 +14,7 @@
     <string name="displays_button_text">Ekranlar</string>
     <string name="displays_dialog_title">Ekranlar</string>
     <string name="displays_dialog_empty">Açık başka ekran yok</string>
-    <string name="extra_keys_config_desc">Burada extra-keys değişkeninin değerini &TERMUX_APP_NAME; uygulamasındaki gibi (<a href="http://wiki.termux.com/wiki/Touch_Keyboard#Extra_Keys_Row">burayı</a> okuyun) ve daha fazlasını ayarlayabilirsiniz \n
+    <string name="extra_keys_config_desc">Burada extra-keys değişkeninin değerini &TERMUX_APP_NAME; uygulamasındaki gibi (<a href="https://wiki.termux.com/wiki/Touch_Keyboard#Extra_Keys_Row">burayı</a> okuyun) ve daha fazlasını ayarlayabilirsiniz \n
 Örn. <i>META tuşu</i> için <b>META</b>, \n
 <i>ekran klavyesi açma/kapatma tuşu</i> için <b>KEYBOARD</b>, \n
 <i>tercihleri açma tuşu</i> için <b>PREFERENCES</b>, \n

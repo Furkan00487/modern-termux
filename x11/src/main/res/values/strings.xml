@@ -14,7 +14,7 @@
     <string name="displays_button_text">Displays</string>
     <string name="displays_dialog_title">Displays</string>
     <string name="displays_dialog_empty">No other displays open</string>
-    <string name="extra_keys_config_desc">Here you can customize extra-keys just like in &TERMUX_APP_NAME; (read <a href="http://wiki.termux.com/wiki/Touch_Keyboard#Extra_Keys_Row">here</a>) and more \n
+    <string name="extra_keys_config_desc">Here you can customize extra-keys just like in &TERMUX_APP_NAME; (read <a href="https://wiki.termux.com/wiki/Touch_Keyboard#Extra_Keys_Row">here</a>) and more \n
 E.g. <b>META</b> for <i>META key</i>, \n
 <b>KEYBOARD</b> for <i>toggle on-screen keyboard</i>, \n
 <b>PREFERENCES</b> for <i>open preferences</i>, \n

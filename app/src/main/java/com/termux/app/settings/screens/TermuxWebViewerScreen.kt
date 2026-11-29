@@ -1,15 +1,6 @@
 package com.termux.app.settings.screens
 
-import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
-import android.net.Uri
-import android.os.Build
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,8 +47,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.termux.R
+import com.termux.shared.webkit.TermuxWebViewHelper
 
-@SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TermuxWebViewerScreen(
@@ -67,74 +59,54 @@ fun TermuxWebViewerScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var currentUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var pageTitle by remember(initialUrl) { mutableStateOf(initialTitle) }
-    var loadProgress by remember(initialUrl) { mutableIntStateOf(0) }
-    var canGoBack by remember(initialUrl) { mutableStateOf(false) }
+    var currentUrl by remember { mutableStateOf(initialUrl) }
+    var pageTitle by remember { mutableStateOf(initialTitle) }
+    var loadProgress by remember { mutableIntStateOf(0) }
+    var canGoBack by remember { mutableStateOf(false) }
+    val latestOnOpenInBrowser by rememberUpdatedState(onOpenInBrowser)
 
     val webView = remember(context) {
         WebView(context).apply {
-            setBackgroundColor(AndroidColor.BLACK)
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                loadWithOverviewMode = true
-                useWideViewPort = true
-                setSupportZoom(true)
-                builtInZoomControls = true
-                displayZoomControls = false
-                cacheMode = WebSettings.LOAD_DEFAULT
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    isAlgorithmicDarkeningAllowed = true
-                }
-            }
+            TermuxWebViewHelper.configureWebView(
+                this,
+                object : TermuxWebViewHelper.Callback {
+                    override fun onPageStarted(url: String?, webCanGoBack: Boolean) {
+                        if (!url.isNullOrBlank()) {
+                            currentUrl = url
+                        }
+                        canGoBack = webCanGoBack
+                    }
+
+                    override fun onPageFinished(url: String?, webCanGoBack: Boolean) {
+                        if (!url.isNullOrBlank()) {
+                            currentUrl = url
+                        }
+                        canGoBack = webCanGoBack
+                    }
+
+                    override fun onProgressChanged(progress: Int) {
+                        loadProgress = progress
+                    }
+
+                    override fun onReceivedTitle(title: String) {
+                        if (title.isNotBlank()) {
+                            pageTitle = title
+                        }
+                    }
+
+                    override fun onOpenExternalUrl(url: String) {
+                        latestOnOpenInBrowser(url)
+                    }
+                },
+            )
         }
     }
 
-    webView.webViewClient = remember(onOpenInBrowser) {
-        object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val targetUrl = request?.url?.toString() ?: return false
-                if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
-                    currentUrl = targetUrl
-                    return false
-                }
-                onOpenInBrowser(targetUrl)
-                return true
-            }
-
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                if (!url.isNullOrBlank()) {
-                    currentUrl = url
-                }
-                canGoBack = view?.canGoBack() == true
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                if (!url.isNullOrBlank()) {
-                    currentUrl = url
-                }
-                canGoBack = view?.canGoBack() == true
-                loadProgress = 100
-            }
-        }
-    }
-
-    webView.webChromeClient = remember {
-        object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                loadProgress = newProgress
-            }
-
-            override fun onReceivedTitle(view: WebView?, title: String?) {
-                if (!title.isNullOrBlank()) {
-                    pageTitle = title
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(initialUrl) {
+    LaunchedEffect(initialUrl, initialTitle) {
+        currentUrl = initialUrl
+        pageTitle = initialTitle
+        loadProgress = 0
+        canGoBack = webView.canGoBack()
         webView.loadUrl(initialUrl)
     }
 
@@ -193,7 +165,7 @@ fun TermuxWebViewerScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val hostLabel = remember(currentUrl) {
-                                Uri.parse(currentUrl).host?.takeIf { it.isNotBlank() } ?: currentUrl
+                                TermuxWebViewHelper.extractHostLabel(currentUrl)
                             }
                             Text(
                                 text = hostLabel,
@@ -206,7 +178,7 @@ fun TermuxWebViewerScreen(
                     },
                     actions = {
                         TextButton(
-                            onClick = { onOpenInBrowser(currentUrl) },
+                            onClick = { latestOnOpenInBrowser(currentUrl) },
                             modifier = Modifier.testTag("web_open_in_browser"),
                         ) {
                             Icon(

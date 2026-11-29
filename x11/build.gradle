@@ -58,7 +58,7 @@ def jarStubTask = tasks.register("jarStub", Jar) {
 
 dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0'
-    implementation 'androidx.preference:preference:1.2.1'
+    api 'androidx.preference:preference:1.2.1'
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.annotation:annotation:1.11.0'
     implementation 'androidx.core:core:1.19.1'

@@ -56,7 +56,7 @@ object X11SettingsRules {
         dexMetaKeyCapture: Boolean,
         enableAccessibilityAuto: Boolean,
         keyInterceptorLaunched: Boolean,
-    ): Boolean = !dexMetaKeyCapture && (enableAccessibilityAuto || keyInterceptorLaunched || true)
+    ): Boolean = !dexMetaKeyCapture && (enableAccessibilityAuto || keyInterceptorLaunched)
 
     fun isPauseEscEnabled(
         dexMetaKeyCapture: Boolean,
@@ -175,8 +175,14 @@ data class X11SettingsUiState(
     val isDisplayStretchEnabled: Boolean get() = X11SettingsRules.isDisplayStretchEnabled(displayResolutionMode)
     val isScaleTouchpadEnabled: Boolean get() = X11SettingsRules.isScaleTouchpadEnabled(touchMode, displayResolutionMode)
     val isMouseHelperEnabled: Boolean get() = X11SettingsRules.isMouseHelperEnabled(touchMode)
-    val isDexCaptureEnabled: Boolean get() = !enableAccessibilityServiceAutomatically
-    val isAutoAccessibilityEnabled: Boolean get() = !dexMetaKeyCapture
+    val isDexCaptureEnabled: Boolean get() =
+        X11SettingsRules.isDexCaptureEnabled(enableAccessibilityServiceAutomatically)
+    val isAutoAccessibilityEnabled: Boolean get() =
+        X11SettingsRules.isAutoAccessibilityEnabled(
+            dexMetaKeyCapture,
+            enableAccessibilityServiceAutomatically,
+            keyInterceptorLaunched,
+        )
     val isPauseEscEnabled: Boolean get() =
         X11SettingsRules.isPauseEscEnabled(dexMetaKeyCapture, enableAccessibilityServiceAutomatically, keyInterceptorLaunched)
     val isFilterWinKeyEnabled: Boolean get() =

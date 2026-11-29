@@ -209,9 +209,13 @@ Modern Termux requires **Android 7.0 or later** and currently targets **`arm64-v
 Modern Termux is signed with its own dedicated private release key. Android package management prevents installing this build over existing Termux installations signed by F-Droid, upstream GitHub releases, or Google Play (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 
 To switch to Modern Termux:
-1. [Back up your existing Termux data](https://wiki.termux.com/wiki/Backing_up_Termux) if necessary.
+1. [Back up your existing Termux data](https://wiki.termux.com/wiki/Backing_up_Termux) if necessary (save outside `/data/data/com.termux` so uninstalling does not wipe it):
+   ```bash
+   termux-setup-storage
+   tar -zcf /sdcard/termux-backup.tar.gz -C /data/data/com.termux/files ./home ./usr
+   ```
 2. Uninstall your current Termux app and any installed Termux plugins.
-3. Install Modern Termux APK.
+3. Install Modern Termux APK (and optionally restore via `tar -zxf /sdcard/termux-backup.tar.gz -C /data/data/com.termux/files --recursive-unlink --preserve-permissions`).
 
 ---
 
@@ -300,7 +304,8 @@ adb logcat -s "termux:*"
 
 ## Upstream Resources
 
-- [Termux Wiki](https://wiki.termux.com/wiki/)
+- [Termux Docs](https://termux.dev/docs)
+- [Termux Wiki (Deprecated)](https://wiki.termux.com/wiki/)
 - [Termux Packages Repository](https://github.com/termux/termux-packages)
 - [Termux File System Layout](https://github.com/termux/termux-packages/wiki/Termux-file-system-layout)
 - [Running Commands via RUN_COMMAND Intent](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)

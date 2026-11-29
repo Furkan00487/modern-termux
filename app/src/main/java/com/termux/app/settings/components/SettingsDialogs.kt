@@ -1,5 +1,10 @@
 package com.termux.app.settings.components
 
+import android.graphics.Typeface
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.text.style.URLSpan
+import android.text.style.UnderlineSpan
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,12 +35,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.termux.R
 import com.termux.app.settings.data.ChoiceOption
 import com.termux.app.settings.data.X11SettingsRules
 import com.termux.app.settings.theme.MonospaceValueTextStyle
+import com.termux.shared.interact.ShareUtils
 import com.termux.x11.R as X11R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -177,14 +196,119 @@ fun CustomResolutionDialog(
     )
 }
 
+internal fun buildExtraKeysConfigDescription(
+    rawText: CharSequence,
+    linkStyles: TextLinkStyles? = null,
+    linkInteractionListener: LinkInteractionListener? = null,
+): AnnotatedString {
+    if (rawText is Spanned) {
+        val spans = rawText.getSpans(0, rawText.length, Any::class.java)
+        val hasRelevantSpans = spans.any { span ->
+            span is URLSpan || span is StyleSpan || span is UnderlineSpan
+        }
+        if (hasRelevantSpans) {
+            return buildAnnotatedString {
+                append(rawText.toString())
+                for (span in spans) {
+                    val start = rawText.getSpanStart(span).coerceIn(0, rawText.length)
+                    val end = rawText.getSpanEnd(span).coerceIn(0, rawText.length)
+                    if (end <= start) continue
+                    when (span) {
+                        is URLSpan -> {
+                            val url = span.url
+                            if (!url.isNullOrBlank()) {
+                                addLink(
+                                    url = LinkAnnotation.Url(
+                                        url = url,
+                                        styles = linkStyles,
+                                        linkInteractionListener = linkInteractionListener,
+                                    ),
+                                    start = start,
+                                    end = end,
+                                )
+                            }
+                        }
+                        is StyleSpan -> when (span.style) {
+                            Typeface.BOLD -> addStyle(
+                                style = SpanStyle(fontWeight = FontWeight.Bold),
+                                start = start,
+                                end = end,
+                            )
+                            Typeface.ITALIC -> addStyle(
+                                style = SpanStyle(fontStyle = FontStyle.Italic),
+                                start = start,
+                                end = end,
+                            )
+                            Typeface.BOLD_ITALIC -> addStyle(
+                                style = SpanStyle(
+                                    fontWeight = FontWeight.Bold,
+                                    fontStyle = FontStyle.Italic,
+                                ),
+                                start = start,
+                                end = end,
+                            )
+                        }
+                        is UnderlineSpan -> addStyle(
+                            style = SpanStyle(textDecoration = TextDecoration.Underline),
+                            start = start,
+                            end = end,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val htmlWithBreaks = rawText
+        .toString()
+        .replace("\r\n", "\n")
+        .replace("\n", "<br/>")
+    return AnnotatedString.fromHtml(
+        htmlString = htmlWithBreaks,
+        linkStyles = linkStyles,
+        linkInteractionListener = linkInteractionListener,
+    )
+}
+
 @Composable
 fun ExtraKeysConfigDialog(
     initialConfig: String,
     onSave: (String) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenUrl: ((String) -> Unit)? = null,
 ) {
     var configText by remember(initialConfig) { mutableStateOf(initialConfig) }
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val rawDescText = remember(context) { context.resources.getText(X11R.string.extra_keys_config_desc) }
+    val linkColor = MaterialTheme.colorScheme.primary
+    val linkStyles = remember(linkColor) {
+        TextLinkStyles(
+            style = SpanStyle(
+                color = linkColor,
+                textDecoration = TextDecoration.Underline,
+            ),
+        )
+    }
+    val linkInteractionListener = remember(onOpenUrl, uriHandler, context) {
+        LinkInteractionListener { link ->
+            val url = (link as? LinkAnnotation.Url)?.url ?: return@LinkInteractionListener
+            if (onOpenUrl != null) {
+                onOpenUrl(url)
+            } else {
+                runCatching { uriHandler.openUri(url) }
+                    .onFailure { ShareUtils.openUrl(context, url) }
+            }
+        }
+    }
+    val descAnnotated = remember(rawDescText, linkStyles, linkInteractionListener) {
+        buildExtraKeysConfigDescription(
+            rawText = rawDescText,
+            linkStyles = linkStyles,
+            linkInteractionListener = linkInteractionListener,
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -216,15 +340,11 @@ fun ExtraKeysConfigDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
-                val descHtml = stringResource(X11R.string.extra_keys_config_desc)
-                val descPlain = androidx.core.text.HtmlCompat.fromHtml(
-                    descHtml,
-                    androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT,
-                ).toString()
                 Text(
-                    text = descPlain,
+                    text = descAnnotated,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("extra_keys_config_desc"),
                 )
             }
         },

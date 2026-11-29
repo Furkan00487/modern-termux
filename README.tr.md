@@ -209,9 +209,13 @@ Modern Termux, **Android 7.0 veya daha yeni** bir sürüm ve **`arm64-v8a`** iş
 Modern Termux kendine özel bir imza anahtarıyla imzalanmıştır. Android güvenlik politikası gereği F-Droid, Google Play veya resmi GitHub sürümleri üzerine doğrudan güncelleme yapılamaz (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 
 Geçiş yapmak için:
-1. Gerekirse mevcut Termux verilerinizi [yedekleyin](https://wiki.termux.com/wiki/Backing_up_Termux).
+1. Gerekirse [mevcut Termux verilerinizi yedekleyin](https://wiki.termux.com/wiki/Backing_up_Termux) (kaldırma sırasında silinmemesi için `/data/data/com.termux` dışına kaydedin):
+   ```bash
+   termux-setup-storage
+   tar -zcf /sdcard/termux-backup.tar.gz -C /data/data/com.termux/files ./home ./usr
+   ```
 2. Kurulu Termux uygulamasını ve varsa eklentilerini (Termux:API vb.) kaldırın.
-3. Modern Termux APK'sını yükleyin.
+3. Modern Termux APK'sını yükleyin (isteğe bağlı geri yükleme: `tar -zxf /sdcard/termux-backup.tar.gz -C /data/data/com.termux/files --recursive-unlink --preserve-permissions`).
 
 ---
 
@@ -301,7 +305,8 @@ adb logcat -s "termux:*"
 
 ## Bağlantılar ve Kaynaklar
 
-- [Termux Wiki](https://wiki.termux.com/wiki/)
+- [Termux Docs](https://termux.dev/docs)
+- [Termux Wiki (Kullanımdan Kaldırıldı)](https://wiki.termux.com/wiki/)
 - [Termux Paket Deposu](https://github.com/termux/termux-packages)
 - [Termux Dosya Sistemi Mimarisi](https://github.com/termux/termux-packages/wiki/Termux-file-system-layout)
 - [RUN_COMMAND Intent ile Komut Çalıştırma](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
