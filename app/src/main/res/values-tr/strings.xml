@@ -325,7 +325,6 @@
     <string name="settings_about_report_dialog_title">Sistem raporu</string>
     <string name="settings_about_report_mode_summary">Özet</string>
     <string name="settings_about_report_mode_markdown">Markdown</string>
-    <string name="settings_about_report_copied_item">Panoya kopyalandı</string>
     <string name="settings_about_field_variant">Varyant</string>
     <string name="settings_about_field_package">Paket</string>
     <string name="settings_about_field_version">Sürüm</string>

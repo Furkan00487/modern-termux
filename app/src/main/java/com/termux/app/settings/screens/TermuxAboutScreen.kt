@@ -62,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -618,8 +617,6 @@ private fun SystemReportDialog(
                         }
                     }
                 } else {
-                    val context = LocalContext.current
-                    val copiedHint = stringResource(R.string.settings_about_report_copied_item)
                     val rows = listOfNotNull(
                         stringResource(R.string.settings_about_field_variant) to aboutInfo.variantName,
                         stringResource(R.string.settings_about_field_package) to aboutInfo.packageName,
@@ -678,12 +675,6 @@ private fun SystemReportDialog(
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${context.packageName} · $copiedHint",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }

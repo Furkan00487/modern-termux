@@ -335,7 +335,6 @@
     <string name="settings_about_report_dialog_title">System report</string>
     <string name="settings_about_report_mode_summary">Summary</string>
     <string name="settings_about_report_mode_markdown">Markdown</string>
-    <string name="settings_about_report_copied_item">Copied to clipboard</string>
     <string name="settings_about_field_variant">Variant</string>
     <string name="settings_about_field_package">Package</string>
     <string name="settings_about_field_version">Version</string>
