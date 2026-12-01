@@ -93,9 +93,11 @@
         <activity
             android:name=".app.activities.HelpActivity"
             android:exported="false"
-            android:label="@string/application_name"
+            android:label="@string/settings_about_docs_title"
             android:parentActivityName=".app.TermuxActivity"
             android:resizeableActivity="true"
+            android:theme="@style/Theme.TermuxSettings.OLED"
+            android:windowSoftInputMode="adjustResize"
             tools:targetApi="n" />
 
         <activity
