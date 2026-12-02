@@ -48,6 +48,7 @@ import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 import com.termux.app.terminal.TermuxSessionsListViewController;
 import com.termux.app.terminal.io.TerminalToolbarViewPager;
 import com.termux.app.terminal.TermuxTerminalViewClient;
+import com.termux.app.ui.TermuxTerminalDialogHost;
 import com.termux.shared.termux.extrakeys.ExtraKeysView;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
 import com.termux.shared.logger.Logger;
@@ -64,8 +65,11 @@ import com.termux.view.TerminalViewClient;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.compose.ui.platform.ComposeView;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
+
+import kotlin.Unit;
 
 import java.util.Arrays;
 
@@ -124,6 +128,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      * The space at the bottom of {@link @mTermuxActivityRootView} of the {@link TermuxActivity}.
      */
     View mTermuxActivityBottomSpaceView;
+
+    /**
+     * Reusable Compose overlay host for terminal dialogs.
+     */
+    private ComposeView mTerminalDialogComposeView;
 
     /**
      * The terminal extra keys view.
@@ -232,6 +241,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mTermuxActivityRootView = findViewById(R.id.activity_termux_root_view);
         mTermuxActivityRootView.setActivity(this);
         mTermuxActivityBottomSpaceView = findViewById(R.id.activity_termux_bottom_space_view);
+        mTerminalDialogComposeView = findViewById(R.id.terminal_dialog_compose_view);
         mTermuxActivityRootView.setOnApplyWindowInsetsListener(new TermuxActivityRootView.WindowInsetsListener());
 
         View content = findViewById(android.R.id.content);
@@ -617,7 +627,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @SuppressLint("RtlHardcoded")
     @Override
     public void onBackPressed() {
-        if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
+        if (mTerminalDialogComposeView != null && mTerminalDialogComposeView.getVisibility() == View.VISIBLE) {
+            TermuxTerminalDialogHost.hide(mTerminalDialogComposeView);
+        } else if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
             getDrawer().closeDrawers();
         } else {
             finishActivityIfNotFinishing();
@@ -763,10 +775,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         } catch (ActivityNotFoundException | IllegalArgumentException e) {
             // The startActivity() call is not documented to throw IllegalArgumentException.
             // However, crash reporting shows that it sometimes does, so catch it here.
-            new AlertDialog.Builder(this).setMessage(getString(R.string.error_styling_not_installed))
-                .setPositiveButton(R.string.action_styling_install,
-                    (dialog, which) -> ActivityUtils.startActivity(this, new Intent(Intent.ACTION_VIEW, Uri.parse(TermuxConstants.TERMUX_STYLING_FDROID_PACKAGE_URL))))
-                .setNegativeButton(android.R.string.cancel, null).show();
+            if (mTerminalDialogComposeView != null) {
+                TermuxTerminalDialogHost.showStylingNotInstalled(
+                    mTerminalDialogComposeView,
+                    () -> {
+                        ActivityUtils.startActivity(this, new Intent(Intent.ACTION_VIEW, Uri.parse(TermuxConstants.TERMUX_STYLING_FDROID_PACKAGE_URL)));
+                        return Unit.INSTANCE;
+                    },
+                    () -> Unit.INSTANCE
+                );
+            } else {
+                new AlertDialog.Builder(this).setMessage(getString(R.string.error_styling_not_installed))
+                    .setPositiveButton(R.string.action_styling_install,
+                        (dialog, which) -> ActivityUtils.startActivity(this, new Intent(Intent.ACTION_VIEW, Uri.parse(TermuxConstants.TERMUX_STYLING_FDROID_PACKAGE_URL))))
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            }
         }
     }
     private void toggleKeepScreenOn() {
