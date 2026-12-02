@@ -2,6 +2,7 @@ package com.termux.shared.termux.extrakeys;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -118,6 +119,8 @@ public final class ExtraKeysView extends GridLayout {
     /** Defines the default value for {@link #mButtonActiveBackgroundColor} defined by current theme. */
     public static final int ATTR_BUTTON_ACTIVE_BACKGROUND_COLOR = R.attr.extraKeysButtonActiveBackgroundColor;
 
+    /** The canonical key name for the terminal auto-scroll lock toggle button. */
+    public static final String KEY_SCROLL = "SCROLL";
     /** Defines the default fallback value for {@link #mButtonTextColor} if {@link #ATTR_BUTTON_TEXT_COLOR} is undefined. */
     public static final int DEFAULT_BUTTON_TEXT_COLOR = 0xFFFFFFFF;
     /** Defines the default fallback value for {@link #mButtonActiveTextColor} if {@link #ATTR_BUTTON_ACTIVE_TEXT_COLOR} is undefined. */
@@ -126,6 +129,10 @@ public final class ExtraKeysView extends GridLayout {
     public static final int DEFAULT_BUTTON_BACKGROUND_COLOR = 0x00000000;
     /** Defines the default fallback value for {@link #mButtonActiveBackgroundColor} if {@link #ATTR_BUTTON_ACTIVE_BACKGROUND_COLOR} is undefined. */
     public static final int DEFAULT_BUTTON_ACTIVE_BACKGROUND_COLOR = 0xFF7F7F7F;
+    /** Default text color for the locked {@link #KEY_SCROLL} toggle button (Modern Termux Neon Cyan). */
+    public static final int DEFAULT_SCROLL_LOCK_ACTIVE_TEXT_COLOR = 0xFF00E5FF;
+    /** Default interior fill color for the locked {@link #KEY_SCROLL} toggle button (Modern Termux primaryContainer). */
+    public static final int DEFAULT_SCROLL_LOCK_ACTIVE_BACKGROUND_COLOR = 0xFF003844;
 
 
 
@@ -176,6 +183,14 @@ public final class ExtraKeysView extends GridLayout {
     /** The background color for the extra keys button when its active. Defaults to
      * {@link #DEFAULT_BUTTON_ACTIVE_BACKGROUND_COLOR}. */
     protected int mButtonActiveBackgroundColor;
+    /** Text color applied to {@link #KEY_SCROLL} buttons while auto-scroll lock is active. */
+    protected int mScrollLockActiveTextColor = DEFAULT_SCROLL_LOCK_ACTIVE_TEXT_COLOR;
+    /** Interior fill color applied to {@link #KEY_SCROLL} buttons while auto-scroll lock is active. */
+    protected int mScrollLockActiveBackgroundColor = DEFAULT_SCROLL_LOCK_ACTIVE_BACKGROUND_COLOR;
+    /** Tracks whether terminal auto-scroll lock is currently active for the displayed session. */
+    protected boolean mScrollLockActive;
+    /** All {@link MaterialButton} instances bound to {@link #KEY_SCROLL} in the current layout. */
+    protected final List<MaterialButton> mScrollButtons = new ArrayList<>();
 
     /** Defines whether text for the extra keys button should be all capitalized automatically. */
     protected boolean mButtonTextAllCaps = true;
@@ -327,6 +342,71 @@ public final class ExtraKeysView extends GridLayout {
         mButtonActiveBackgroundColor = buttonActiveBackgroundColor;
     }
 
+    /** Return whether {@link #KEY_SCROLL} buttons currently display the locked state. */
+    public boolean isScrollLockActive() {
+        return mScrollLockActive;
+    }
+
+    /**
+     * Update the visual state of all {@link #KEY_SCROLL} buttons to reflect whether terminal
+     * auto-scroll is currently locked/disabled.
+     */
+    public void setScrollLockActive(boolean active) {
+        mScrollLockActive = active;
+        applyScrollButtonsStyle();
+    }
+
+    /** Get {@link #mScrollLockActiveTextColor}. */
+    public int getScrollLockActiveTextColor() {
+        return mScrollLockActiveTextColor;
+    }
+
+    /** Set {@link #mScrollLockActiveTextColor} and refresh active scroll buttons. */
+    public void setScrollLockActiveTextColor(int scrollLockActiveTextColor) {
+        mScrollLockActiveTextColor = scrollLockActiveTextColor;
+        applyScrollButtonsStyle();
+    }
+
+    /** Get {@link #mScrollLockActiveBackgroundColor}. */
+    public int getScrollLockActiveBackgroundColor() {
+        return mScrollLockActiveBackgroundColor;
+    }
+
+    /** Set {@link #mScrollLockActiveBackgroundColor} and refresh active scroll buttons. */
+    public void setScrollLockActiveBackgroundColor(int scrollLockActiveBackgroundColor) {
+        mScrollLockActiveBackgroundColor = scrollLockActiveBackgroundColor;
+        applyScrollButtonsStyle();
+    }
+
+    private static boolean isScrollButton(ExtraKeyButton buttonInfo) {
+        return buttonInfo != null && KEY_SCROLL.equals(buttonInfo.getKey());
+    }
+
+    private void applyScrollButtonsStyle() {
+        for (MaterialButton button : mScrollButtons) {
+            applyScrollButtonStyle(button);
+        }
+    }
+
+    private void applyScrollButtonStyle(@NonNull MaterialButton button) {
+        button.setTextColor(mScrollLockActive ? mScrollLockActiveTextColor : mButtonTextColor);
+        applyButtonBackgroundColor(button, mScrollLockActive ? mScrollLockActiveBackgroundColor : mButtonBackgroundColor);
+    }
+
+    private int resolveButtonIdleBackgroundColor(ExtraKeyButton buttonInfo) {
+        return (isScrollButton(buttonInfo) && mScrollLockActive)
+            ? mScrollLockActiveBackgroundColor
+            : mButtonBackgroundColor;
+    }
+
+    private static void applyButtonBackgroundColor(@NonNull View view, int color) {
+        if (view instanceof MaterialButton) {
+            ((MaterialButton) view).setBackgroundTintList(ColorStateList.valueOf(color));
+        } else {
+            view.setBackgroundColor(color);
+        }
+    }
+
     /** Set {@link #mButtonTextAllCaps}. */
     public void setButtonTextAllCaps(boolean buttonTextAllCaps) {
         mButtonTextAllCaps = buttonTextAllCaps;
@@ -389,6 +469,7 @@ public final class ExtraKeysView extends GridLayout {
 
         for(SpecialButtonState state : mSpecialButtons.values())
             state.buttons = new ArrayList<>();
+        mScrollButtons.clear();
 
         removeAllViews();
 
@@ -413,6 +494,10 @@ public final class ExtraKeysView extends GridLayout {
                 button.setTextColor(mButtonTextColor);
                 button.setAllCaps(mButtonTextAllCaps);
                 button.setPadding(0, 0, 0, 0);
+                if (isScrollButton(buttonInfo)) {
+                    mScrollButtons.add(button);
+                    applyScrollButtonStyle(button);
+                }
 
                 button.setOnClickListener(view -> {
                     performExtraKeyButtonHapticFeedback(view, buttonInfo, button);
@@ -422,7 +507,7 @@ public final class ExtraKeysView extends GridLayout {
                 button.setOnTouchListener((view, event) -> {
                     switch (event.getAction()) {
                         case MotionEvent.ACTION_DOWN:
-                            view.setBackgroundColor(mButtonActiveBackgroundColor);
+                            applyButtonBackgroundColor(view, mButtonActiveBackgroundColor);
                             // Start long press scheduled executors which will be stopped in next MotionEvent
                             startScheduledExecutors(view, buttonInfo, button);
                             return true;
@@ -432,23 +517,23 @@ public final class ExtraKeysView extends GridLayout {
                                 // Show popup on swipe up
                                 if (mPopupWindow == null && event.getY() < 0) {
                                     stopScheduledExecutors();
-                                    view.setBackgroundColor(mButtonBackgroundColor);
+                                    applyButtonBackgroundColor(view, resolveButtonIdleBackgroundColor(buttonInfo));
                                     showPopup(view, buttonInfo.getPopup());
                                 }
                                 if (mPopupWindow != null && event.getY() > 0) {
-                                    view.setBackgroundColor(mButtonActiveBackgroundColor);
+                                    applyButtonBackgroundColor(view, mButtonActiveBackgroundColor);
                                     dismissPopup();
                                 }
                             }
                             return true;
 
                         case MotionEvent.ACTION_CANCEL:
-                            view.setBackgroundColor(mButtonBackgroundColor);
+                            applyButtonBackgroundColor(view, resolveButtonIdleBackgroundColor(buttonInfo));
                             stopScheduledExecutors();
                             return true;
 
                         case MotionEvent.ACTION_UP:
-                            view.setBackgroundColor(mButtonBackgroundColor);
+                            applyButtonBackgroundColor(view, resolveButtonIdleBackgroundColor(buttonInfo));
                             stopScheduledExecutors();
                             // If ACTION_UP up was not from a repetitive key or was with a key with a popup button
                             if (mLongPressCount == 0 || mPopupWindow != null) {

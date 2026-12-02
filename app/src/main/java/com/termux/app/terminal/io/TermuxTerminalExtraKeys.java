@@ -13,6 +13,7 @@ import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.extrakeys.ExtraKeysConstants;
 import com.termux.shared.termux.extrakeys.ExtraKeysInfo;
+import com.termux.shared.termux.extrakeys.ExtraKeysView;
 import com.termux.shared.termux.settings.properties.TermuxPropertyConstants;
 import com.termux.shared.termux.settings.properties.TermuxSharedProperties;
 import com.termux.shared.termux.terminal.io.TerminalExtraKeys;
@@ -81,6 +82,22 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
         return mExtraKeysInfo;
     }
 
+    /**
+     * Sync the visual active state of the {@code SCROLL} button in {@link ExtraKeysView}
+     * with the current terminal session emulator's auto-scroll lock flag.
+     */
+    public void syncScrollLockButtonState() {
+        ExtraKeysView extraKeysView = mActivity != null ? mActivity.getExtraKeysView() : null;
+        if (extraKeysView == null) return;
+        TerminalView terminalView = mTermuxTerminalViewClient != null
+            ? mTermuxTerminalViewClient.getActivity().getTerminalView()
+            : mActivity.getTerminalView();
+        boolean scrollLocked = terminalView != null
+            && terminalView.mEmulator != null
+            && terminalView.mEmulator.isAutoScrollDisabled();
+        extraKeysView.setScrollLockActive(scrollLocked);
+    }
+
     @SuppressLint("RtlHardcoded")
     @Override
     public void onTerminalExtraKeyButtonClick(View view, String key, boolean ctrlDown, boolean altDown, boolean shiftDown, boolean fnDown) {
@@ -98,8 +115,10 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
                 mTermuxTerminalSessionActivityClient.onPasteTextFromClipboard(null);
         }  else if ("SCROLL".equals(key)) {
             TerminalView terminalView = mTermuxTerminalViewClient.getActivity().getTerminalView();
-            if (terminalView != null && terminalView.mEmulator != null)
+            if (terminalView != null && terminalView.mEmulator != null) {
                 terminalView.mEmulator.toggleAutoScrollDisabled();
+                syncScrollLockButtonState();
+            }
         } else {
             super.onTerminalExtraKeyButtonClick(view, key, ctrlDown, altDown, shiftDown, fnDown);
         }
