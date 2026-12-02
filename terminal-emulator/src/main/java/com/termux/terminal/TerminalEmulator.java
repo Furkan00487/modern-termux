@@ -270,6 +270,9 @@ public final class TerminalEmulator {
     /** If automatic scrolling of terminal is disabled */
     private boolean mAutoScrollDisabled;
 
+    /** Signed screen-top shift produced by the latest {@link #resize(int, int, int, int)}. */
+    private int mLastResizeRowShift = 0;
+
     private byte mUtf8ToFollow, mUtf8Index;
     private final byte[] mUtf8InputBuffer = new byte[4];
     private int mLastEmittedCodePoint = -1;
@@ -393,6 +396,7 @@ public final class TerminalEmulator {
         this.mCellHeightPixels = cellHeightPixels;
 
         if (mRows == rows && mColumns == columns) {
+            mLastResizeRowShift = 0;
             return;
         } else if (columns < 2 || rows < 2) {
             throw new IllegalArgumentException("rows=" + rows + ", columns=" + columns);
@@ -421,7 +425,7 @@ public final class TerminalEmulator {
     private void resizeScreen() {
         final int[] cursor = {mCursorCol, mCursorRow};
         int newTotalRows = (mScreen == mAltBuffer) ? mRows : mMainBuffer.mTotalRows;
-        mScreen.resize(mColumns, mRows, newTotalRows, cursor, getStyle(), isAlternateBufferActive());
+        mLastResizeRowShift = mScreen.resize(mColumns, mRows, newTotalRows, cursor, getStyle(), isAlternateBufferActive());
         mCursorCol = cursor[0];
         mCursorRow = cursor[1];
     }
@@ -2536,6 +2540,13 @@ public final class TerminalEmulator {
 
     public void toggleAutoScrollDisabled() {
         mAutoScrollDisabled = !mAutoScrollDisabled;
+    }
+
+    /** Return and clear the screen-top shift produced by the latest resize. */
+    public int consumeLastResizeRowShift() {
+        int shift = mLastResizeRowShift;
+        mLastResizeRowShift = 0;
+        return shift;
     }
 
 

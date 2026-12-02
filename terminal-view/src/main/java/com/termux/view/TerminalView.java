@@ -1022,6 +1022,10 @@ public final class TerminalView extends View {
         int newRows = Math.max(4, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
 
         if (mEmulator == null || (newColumns != mEmulator.mColumns || newRows != mEmulator.mRows)) {
+            boolean preserveScrollPosition = mEmulator != null && mEmulator.isAutoScrollDisabled();
+            int previousTopRow = mTopRow;
+            boolean columnsChanged = mEmulator != null && newColumns != mEmulator.mColumns;
+
             mTermSession.updateSize(newColumns, newRows, (int) mRenderer.getFontWidth(), mRenderer.getFontLineSpacing());
             mEmulator = mTermSession.getEmulator();
             if (mEmulator != null) {
@@ -1033,10 +1037,32 @@ public final class TerminalView extends View {
             if (mTerminalCursorBlinkerRunnable != null)
                 mTerminalCursorBlinkerRunnable.setEmulator(mEmulator);
 
-            mTopRow = 0;
+            if (preserveScrollPosition && mEmulator != null && mEmulator.isAutoScrollDisabled()) {
+                int rowShift = mEmulator.consumeLastResizeRowShift();
+                int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
+                mTopRow = computePreservedTopRowOnResize(previousTopRow, rowShift, rowsInHistory, true, columnsChanged);
+                if (!mScroller.isFinished()) {
+                    mScroller.abortAnimation();
+                }
+            } else {
+                if (mEmulator != null) {
+                    mEmulator.consumeLastResizeRowShift();
+                }
+                mTopRow = 0;
+            }
             scrollTo(0, 0);
             invalidate();
         }
+    }
+
+    /** Compute the viewport top row after a terminal resize when auto-scroll lock is active. */
+    static int computePreservedTopRowOnResize(int previousTopRow, int rowShift, int rowsInHistory,
+                                              boolean preserveScrollPosition, boolean columnsChanged) {
+        if (!preserveScrollPosition || previousTopRow >= 0) {
+            return 0;
+        }
+        int candidateTopRow = columnsChanged ? previousTopRow : (previousTopRow - rowShift);
+        return Math.min(0, Math.max(-rowsInHistory, candidateTopRow));
     }
 
     @Override
