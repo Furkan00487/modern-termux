@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +65,7 @@ jobs:
           APK_BASENAME_PREFIX="termux-app_$APK_VERSION_TAG"
 
           # Used by attachment steps later
+          echo "RELEASE_VERSION_NAME=$RELEASE_VERSION_NAME" >> $GITHUB_ENV
           echo "APK_DIR_PATH=$APK_DIR_PATH" >> $GITHUB_ENV
           echo "APK_VERSION_TAG=$APK_VERSION_TAG" >> $GITHUB_ENV
           echo "APK_BASENAME_PREFIX=$APK_BASENAME_PREFIX" >> $GITHUB_ENV
@@ -141,3 +144,34 @@ jobs:
           path: |
             ${{ env.APK_DIR_PATH }}/${{ env.APK_BASENAME_PREFIX }}_sha256sums.txt
             ${{ env.APK_DIR_PATH }}/output-metadata.json
+
+      - name: Create or Update Draft GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="$RELEASE_VERSION_NAME"
+          ASSETS=(
+            "${APK_DIR_PATH}/${APK_BASENAME_PREFIX}_arm64-v8a.apk"
+            "${APK_DIR_PATH}/${APK_BASENAME_PREFIX}_sha256sums.txt"
+          )
+
+          is_draft="$(gh release list --limit 30 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft" | head -n 1 || true)"
+          if [ "$is_draft" = "false" ]; then
+            echo "Release $TAG is already published; skipping draft release update."
+            exit 0
+          fi
+
+          if [ "$is_draft" = "true" ]; then
+            echo "Updating existing draft release $TAG with latest assets..."
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --target "$GITHUB_SHA" --title "" --notes ""
+          else
+            echo "Creating draft release $TAG with empty title and notes..."
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "" \
+              --notes ""
+          fi

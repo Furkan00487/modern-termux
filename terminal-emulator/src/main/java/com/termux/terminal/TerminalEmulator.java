@@ -273,6 +273,9 @@ public final class TerminalEmulator {
     /** Signed screen-top shift produced by the latest {@link #resize(int, int, int, int)}. */
     private int mLastResizeRowShift = 0;
 
+    /** Whether saved transcript history was cleared since the last screen update. */
+    private boolean mTranscriptCleared = false;
+
     private byte mUtf8ToFollow, mUtf8Index;
     private final byte[] mUtf8InputBuffer = new byte[4];
     private int mLastEmittedCodePoint = -1;
@@ -1450,7 +1453,7 @@ public final class TerminalEmulator {
                 break;
             case 'c': // RIS - Reset to Initial State (http://vt100.net/docs/vt510-rm/RIS).
                 reset();
-                mMainBuffer.clearTranscript();
+                clearMainBufferTranscript();
                 blockClear(0, 0, mColumns, mRows);
                 setCursorPosition(0, 0);
                 break;
@@ -1607,7 +1610,7 @@ public final class TerminalEmulator {
                         blockClear(0, 0, mColumns, mRows);
                         break;
                     case 3: // Delete all lines saved in the scrollback buffer (xterm etc)
-                        mMainBuffer.clearTranscript();
+                        clearMainBufferTranscript();
                         break;
                     default:
                         unknownSequence(b);
@@ -2547,6 +2550,19 @@ public final class TerminalEmulator {
         int shift = mLastResizeRowShift;
         mLastResizeRowShift = 0;
         return shift;
+    }
+
+    /** Return and clear whether the saved transcript buffer was cleared since last check. */
+    public boolean consumeTranscriptCleared() {
+        boolean cleared = mTranscriptCleared;
+        mTranscriptCleared = false;
+        return cleared;
+    }
+
+    private void clearMainBufferTranscript() {
+        mMainBuffer.clearTranscript();
+        mScrollCounter = 0;
+        mTranscriptCleared = true;
     }
 
 

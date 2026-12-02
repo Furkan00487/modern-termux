@@ -57,7 +57,7 @@ afterEvaluate {
                 from components.default
                 groupId = 'com.termux'
                 artifactId = 'terminal-view'
-                version = '0.125.10'
+                version = '0.125.11'
                 artifact(sourceJar)
             }
         }

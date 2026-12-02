@@ -491,44 +491,56 @@ public final class TerminalView extends View {
         if (mEmulator == null) return;
 
         int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
-        if (mTopRow < -rowsInHistory) mTopRow = -rowsInHistory;
+        int clampedTopRow = Math.min(0, Math.max(-rowsInHistory, mTopRow));
+        boolean selectingText = isSelectingText();
+        boolean autoScrollDisabled = mEmulator.isAutoScrollDisabled();
+        boolean transcriptCleared = mEmulator.consumeTranscriptCleared();
+        int rowShift = mEmulator.getScrollCounter();
 
-        if (isSelectingText() || mEmulator.isAutoScrollDisabled()) {
+        int newTopRow = computeTopRowOnScreenUpdate(
+            clampedTopRow, rowShift, rowsInHistory,
+            skipScrolling, selectingText, autoScrollDisabled, transcriptCleared);
 
-            // Do not scroll when selecting text.
-            int rowShift = mEmulator.getScrollCounter();
-            if (-mTopRow + rowShift > rowsInHistory) {
-                // .. unless we're hitting the end of history transcript, in which
-                // case we abort text selection and scroll to end.
-                if (isSelectingText())
-                    stopTextSelectionMode();
-
-                if (mEmulator.isAutoScrollDisabled()) {
-                    mTopRow = -rowsInHistory;
-                    skipScrolling = true;
-                }
-            } else {
-                skipScrolling = true;
-                mTopRow -= rowShift;
-                decrementYTextSelectionCursors(rowShift);
+        if (transcriptCleared) {
+            if (selectingText) {
+                stopTextSelectionMode();
             }
-        }
-
-        if (!skipScrolling && mTopRow != 0) {
-            // Scroll down if not already there.
-            if (mTopRow < -3) {
+        } else if (selectingText && -clampedTopRow + rowShift <= rowsInHistory) {
+            decrementYTextSelectionCursors(rowShift);
+        } else {
+            if (selectingText) {
+                stopTextSelectionMode();
+            }
+            if (!skipScrolling && newTopRow == 0 && clampedTopRow < -3) {
                 // Awaken scroll bars only if scrolling a noticeable amount
                 // - we do not want visible scroll bars during normal typing
                 // of one row at a time.
                 awakenScrollBars();
             }
-            mTopRow = 0;
         }
 
+        mTopRow = newTopRow;
         mEmulator.clearScrollCounter();
 
         invalidate();
         if (mAccessibilityEnabled) setContentDescription(getText());
+    }
+
+    /** Compute the next viewport top row when terminal screen content updates. */
+    static int computeTopRowOnScreenUpdate(int currentTopRow, int rowShift, int rowsInHistory,
+                                           boolean skipScrolling, boolean selectingText,
+                                           boolean autoScrollDisabled, boolean transcriptCleared) {
+        int clampedTopRow = Math.min(0, Math.max(-rowsInHistory, currentTopRow));
+        if (transcriptCleared) {
+            return 0;
+        }
+        if (selectingText || (autoScrollDisabled && clampedTopRow < 0)) {
+            if (-clampedTopRow + rowShift > rowsInHistory) {
+                return (autoScrollDisabled && clampedTopRow < 0) ? -rowsInHistory : 0;
+            }
+            return clampedTopRow - rowShift;
+        }
+        return skipScrolling ? clampedTopRow : 0;
     }
 
     /** This must be called by the hosting activity in {@link Activity#onContextMenuClosed(Menu)}

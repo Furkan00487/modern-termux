@@ -15,6 +15,7 @@ import org.junit.Test;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class TerminalViewScrollLockTest {
@@ -135,5 +136,67 @@ public class TerminalViewScrollLockTest {
         assertEquals(0, TerminalView.computePreservedTopRowOnResize(-2, -10, 20, true, false));
         assertEquals(-15, TerminalView.computePreservedTopRowOnResize(-15, 0, 25, true, true));
         assertEquals(0, TerminalView.computePreservedTopRowOnResize(-5, 0, 0, true, false));
+    }
+
+    @Test
+    public void scrollLockAtBottomStaysAtBottomDuringOutputAndResizeBurstRedraw() {
+        // When already at bottom (topRow == 0), scroll lock must not drag viewport into negative history.
+        assertEquals(0, TerminalView.computeTopRowOnScreenUpdate(0, 45, 200, false, false, true, false));
+
+        // When scrolled up, scroll lock keeps viewed transcript lines anchored unless transcript was cleared.
+        assertEquals(-28, TerminalView.computeTopRowOnScreenUpdate(-20, 8, 100, false, false, true, false));
+        assertEquals(-100, TerminalView.computeTopRowOnScreenUpdate(-80, 50, 100, false, false, true, false));
+
+        // Active text selection from bottom still tracks scrolled text unless transcript is wiped.
+        assertEquals(-5, TerminalView.computeTopRowOnScreenUpdate(0, 5, 50, false, true, false, false));
+        assertEquals(0, TerminalView.computeTopRowOnScreenUpdate(-5, 5, 50, false, true, true, true));
+    }
+
+    @Test
+    public void csi3jAndRisClearTranscriptAndPreventJumpingToTopOfRedraw() {
+        TerminalEmulator emulator = createEmulatorWithLines(20, 10, 40);
+        emulator.toggleAutoScrollDisabled();
+        assertTrue(emulator.isAutoScrollDisabled());
+
+        int topRow = -15;
+        // Simulate IME close resize + TUI SIGWINCH redraw starting with CSI 2J CSI 3J CSI H and 40 lines.
+        emulator.resize(20, 14, 10, 20);
+        topRow = TerminalView.computePreservedTopRowOnResize(
+            topRow, emulator.consumeLastResizeRowShift(),
+            emulator.getScreen().getActiveTranscriptRows(), true, false);
+
+        StringBuilder redraw = new StringBuilder("\033[2J\033[3J\033[H");
+        for (int i = 1; i <= 40; i++) {
+            redraw.append("redraw-").append(i);
+            if (i < 40) redraw.append("\r\n");
+        }
+        byte[] redrawBytes = redraw.toString().getBytes(StandardCharsets.UTF_8);
+        emulator.append(redrawBytes, redrawBytes.length);
+
+        assertTrue(emulator.consumeTranscriptCleared());
+        assertFalse(emulator.consumeTranscriptCleared());
+
+        topRow = TerminalView.computeTopRowOnScreenUpdate(
+            topRow, emulator.getScrollCounter(),
+            emulator.getScreen().getActiveTranscriptRows(),
+            false, false, emulator.isAutoScrollDisabled(), true);
+        emulator.clearScrollCounter();
+        assertEquals(0, topRow);
+
+        // Subsequent redraw chunk must remain anchored at 0 instead of jumping to top of transcript.
+        byte[] moreLines = "\r\nredraw-41\r\nredraw-42\r\nredraw-43".getBytes(StandardCharsets.UTF_8);
+        emulator.append(moreLines, moreLines.length);
+        assertFalse(emulator.consumeTranscriptCleared());
+        topRow = TerminalView.computeTopRowOnScreenUpdate(
+            topRow, emulator.getScrollCounter(),
+            emulator.getScreen().getActiveTranscriptRows(),
+            false, false, emulator.isAutoScrollDisabled(), false);
+        assertEquals(0, topRow);
+
+        // RIS (ESC c) must also clear scroll counter and flag transcript reset.
+        byte[] ris = "\033c".getBytes(StandardCharsets.UTF_8);
+        emulator.append(ris, ris.length);
+        assertTrue(emulator.consumeTranscriptCleared());
+        assertEquals(0, emulator.getScrollCounter());
     }
 }
