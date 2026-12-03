@@ -21,11 +21,22 @@ local.properties
 
 # Signing files
 .signing/
+.keystore_backup/
+.v32-lineage-backup/
 *.p12
+*.pfx
 *.keystore
 *.jks
 *.key
+*.pk8
+*.p8
+*.pem
+*.b64
+lineage-*.bin
+*.lineage
 *password*.txt
+.env
+.env.*
 *.env
 
 # Intellij
