@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.os.Build;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -560,6 +562,54 @@ public class PackageUtils {
     }
 
     /**
+     * Get the signing certificates for the {@code packageName}.
+     * Uses {@link PackageManager#GET_SIGNING_CERTIFICATES} on Android P+ to respect key rotation
+     * history, and falls back to {@link PackageManager#GET_SIGNATURES} on older Android versions.
+     *
+     * @param context The {@link Context} for operations.
+     * @param packageName The package name of the package.
+     * @return Returns the signing certificates array, or {@code null} if unavailable.
+     */
+    @Nullable
+    public static Signature[] getSigningCertificatesForPackage(@NonNull final Context context, @NonNull final String packageName) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageInfo packageInfo = getPackageInfoForPackage(context, packageName, PackageManager.GET_SIGNING_CERTIFICATES);
+            if (packageInfo != null) {
+                SigningInfo signingInfo = packageInfo.signingInfo;
+                if (signingInfo != null) {
+                    Signature[] signers = signingInfo.hasMultipleSigners()
+                        ? signingInfo.getApkContentsSigners()
+                        : signingInfo.getSigningCertificateHistory();
+                    if (signers != null && signers.length > 0) {
+                        return signers;
+                    }
+                    Signature[] contentsSigners = signingInfo.getApkContentsSigners();
+                    if (contentsSigners != null && contentsSigners.length > 0) {
+                        return contentsSigners;
+                    }
+                }
+                Signature[] fallbackSignatures = getLegacySignaturesFromPackageInfo(packageInfo);
+                if (fallbackSignatures != null && fallbackSignatures.length > 0) {
+                    return fallbackSignatures;
+                }
+            }
+        }
+        return getLegacySignaturesFromPackageInfo(
+            getPackageInfoForPackage(context, packageName, getLegacySignaturesFlag()));
+    }
+
+    @SuppressWarnings("deprecation")
+    private static int getLegacySignaturesFlag() {
+        return PackageManager.GET_SIGNATURES;
+    }
+
+    @SuppressWarnings("deprecation")
+    @Nullable
+    private static Signature[] getLegacySignaturesFromPackageInfo(@Nullable final PackageInfo packageInfo) {
+        return packageInfo != null ? packageInfo.signatures : null;
+    }
+
+    /**
      * Get the {@code SHA-256 digest} of signing certificate for the {@code packageName}.
      *
      * @param context The {@link Context} for operations.
@@ -569,17 +619,12 @@ public class PackageUtils {
     @Nullable
     public static String getSigningCertificateSHA256DigestForPackage(@NonNull final Context context, @NonNull final String packageName) {
         try {
-            /*
-             * Todo: We may need AndroidManifest queries entries if package is installed but with a different signature on android 11
-             * https://developer.android.com/training/package-visibility
-             * Need a device that allows (manual) installation of apk with mismatched signature of
-             * sharedUserId apps to test. Currently, if its done, PackageManager just doesn't load
-             * the package and removes its apk automatically if its installed as a user app instead of system app
-             * W/PackageManager: Failed to parse /path/to/com.termux.tasker.apk: Signature mismatch for shared user: SharedUserSetting{xxxxxxx com.termux/10xxx}
-             */
-            PackageInfo packageInfo = getPackageInfoForPackage(context, packageName, PackageManager.GET_SIGNATURES);
-            if (packageInfo == null) return null;
-            return DataUtils.bytesToHex(MessageDigest.getInstance("SHA-256").digest(packageInfo.signatures[0].toByteArray()));
+            Signature[] signatures = getSigningCertificatesForPackage(context, packageName);
+            if (signatures == null || signatures.length == 0) return null;
+            // Index 0 is the oldest signer in rotation history; the last entry is the active signer.
+            Signature activeSignature = signatures[signatures.length - 1];
+            if (activeSignature == null) return null;
+            return DataUtils.bytesToHex(MessageDigest.getInstance("SHA-256").digest(activeSignature.toByteArray()));
         } catch (final Exception e) {
             return null;
         }

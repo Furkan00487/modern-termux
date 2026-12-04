@@ -38,8 +38,8 @@
 #define SUID_WRAPPER_DIR "/usr/libexec"
 #define COMPILEDDEFAULTFONTPATH "/usr/share/fonts/X11/misc,/usr/share/fonts/X11/TTF,/usr/share/fonts/X11/OTF,/usr/share/fonts/X11/Type1,/usr/share/fonts/X11/100dpi,/usr/share/fonts/X11/75dpi"
 
-#define HASXDMAUTH 1
-#define SECURE_RPC 1
+#undef HASXDMAUTH
+#undef SECURE_RPC
 
 #define HAVE_DLFCN_H 1
 #define HAVE_EXECINFO_H 1
