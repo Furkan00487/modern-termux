@@ -21,7 +21,7 @@ android {
         implementation "io.noties.markwon:ext-strikethrough:$markwonVersion"
         implementation "io.noties.markwon:linkify:$markwonVersion"
         implementation "io.noties.markwon:recycler:$markwonVersion"
-        implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.1"
+        implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.2"
         implementation "commons-io:commons-io:2.22.0"
 
         implementation project(":terminal-view")
