@@ -6,9 +6,9 @@ buildscript {
     }
     dependencies {
         classpath "com.android.tools.build:gradle:9.5.2"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21"
-        classpath "org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.21"
-        classpath "org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin:2.4.21"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0"
+        classpath "org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.5.0"
+        classpath "org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin:2.5.0"
         classpath "org.bouncycastle:bcprov-jdk18on:1.87"
         classpath "org.bouncycastle:bcpkix-jdk18on:1.87"
         classpath "io.netty:netty-codec-http2:4.2.21.Final"
