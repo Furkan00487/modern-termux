@@ -10,9 +10,6 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: "Changed"
-    ignore:
-      - dependency-name: "org.lsposed.hiddenapibypass:hiddenapibypass"
-        versions: [">= 6.2"]
     groups:
       gradle-dependencies:
         patterns:
